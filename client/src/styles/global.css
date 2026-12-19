@@ -23,11 +23,31 @@ fieldset { display: flex; flex-direction: column; min-inline-size: 0; gap: 16px;
 .field label { font-size: 14px; font-weight: 600; }
 .field input { width: 100%; min-height: 44px; padding: 9px 11px; color: inherit; background: #191b22; border: 1px solid #53586a; border-radius: 6px; }
 .field input[aria-invalid="true"] { border-color: var(--error); }
-button { min-height: 44px; padding: 9px 14px; background: var(--accent); color: #1c2511; border: 0; border-radius: 6px; font-weight: 700; cursor: pointer; }
-button:disabled { opacity: .7; cursor: wait; }
+.button { min-height: 44px; padding: 9px 14px; background: var(--accent); color: #1c2511; border: 0; border-radius: 6px; font-weight: 700; cursor: pointer; }
+.button:disabled { opacity: .7; cursor: wait; }
 .error { margin: 0; color: var(--error); font-size: 14px; }
 .panel > .error { margin-bottom: 12px; }
 .notice { color: var(--accent); }
 .switch { color: var(--muted); font-size: 14px; margin: 20px 0 0; }
 dt { color: var(--muted); font-size: 14px; }
 dd { margin: 3px 0 14px; overflow-wrap: anywhere; }
+:root { background:#101112; color:#f3f5ef; --accent:#d9ff63; --muted:#abb2a8; }
+.club-layout { display:grid; grid-template-columns:210px minmax(0,1fr); min-height:100vh; }
+.club-rail { background:#191a1d; border-right:1px solid #323538; padding:26px 18px; }
+.club-rail nav { display:grid; gap:6px; margin-top:48px; }
+.club-content { width:100%; max-width:1240px; padding:clamp(22px,5vw,70px); margin-inline:auto; }
+.club-content .friends-page { max-width:none; padding:0; }
+@media(max-width:760px) {
+  .club-rail { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border-bottom:1px solid #323538; }
+  .club-rail nav { display:flex; margin:0; }
+}
+.club-rail nav a { text-decoration:none; padding:8px 12px; color:var(--muted); border-radius:6px; }
+.club-rail nav .active { background:#303623; color:var(--accent); }
+.social-row-actions { flex-wrap:wrap; }
+@media(max-width:760px) { .club-layout { display:block; } .social-row { flex-wrap:wrap; } }
+@media (prefers-reduced-motion: no-preference) {
+  .social-profile-banner, .social-row { animation: club-arrive .32s ease-out both; }
+  .social-row:nth-of-type(2) { animation-delay: 45ms; }
+  .social-row:nth-of-type(3) { animation-delay: 90ms; }
+  @keyframes club-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}

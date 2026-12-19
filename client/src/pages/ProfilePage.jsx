@@ -1,5 +1,9 @@
+import { Player } from '../components/UserCard'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { loadProfile } from '../auth/session'
+import { ClubLayout } from '../components/ClubLayout'
+import { Button } from '../components/Button'
 
 export function ProfilePage() {
   const [result, setResult] = useState({ status: 'loading' })
@@ -18,27 +22,24 @@ export function ProfilePage() {
   }, [attempt])
 
   return (
-    <main className="auth-page">
-      <span className="brand">ProjectG</span>
-      <section className="panel" aria-labelledby="profile-title">
-        <h1 id="profile-title">Профіль</h1>
-        {result.status === 'loading' && <p role="status">Завантажуємо профіль…</p>}
-        {result.status === 'ready' && (
-          <dl>
-            {result.profile?.username && <><dt>Нікнейм</dt><dd>{result.profile.username}</dd></>}
-            {result.profile?.email && <><dt>Електронна пошта</dt><dd>{result.profile.email}</dd></>}
-          </dl>
-        )}
-        {result.status === 'error' && (
-          <>
-            <p className="error" role="alert">{result.message}</p>
-            <button type="button" onClick={() => {
-              setResult({ status: 'loading' })
-              setAttempt(current => current + 1)
-            }}>Спробувати ще раз</button>
-          </>
-        )}
-      </section>
-    </main>
+    <ClubLayout><section className="social-screen"><header className="social-heading"><h1>Мій профіль</h1></header>
+
+      {result.status === 'loading' && <p role="status">Завантажуємо профіль…</p>}
+      {result.status === 'ready' && (
+        <div className="social-profile-banner">
+          <Player user={result.profile} color="lime" caption={result.profile.email} />
+          <Link className="social-button social-button--primary" to="/friends">Мої друзі →</Link>
+        </div>
+      )}
+      {result.status === 'error' && (
+        <>
+          <p className="error" role="alert">{result.message}</p>
+          <Button onClick={() => {
+            setResult({ status: 'loading' })
+            setAttempt(current => current + 1)
+          }}>Спробувати ще раз</Button>
+        </>
+      )}
+    </section></ClubLayout>
   )
 }

@@ -76,23 +76,28 @@ function refreshSession() {
   return refresh
 }
 
-export async function login(credentials) {
-  const next = readSession(await authApi.login(credentials))
+export async function login(credentials, signal) {
+  const next = readSession(await authApi.login(credentials, signal))
+  signal?.throwIfAborted()
   pendingRefresh = undefined
   setSession(next)
 }
 
 export async function loadProfile(signal) {
+  return authorizedRequest(token => authApi.profile(token, signal))
+}
+
+export async function authorizedRequest(send) {
   const current = session
   if (!current) throw new RequestError('Увійдіть до свого акаунта.', 401)
 
   try {
-    return await authApi.profile(current.accessToken, signal)
+    return await send(current.accessToken)
   } catch (error) {
     if (error.status !== 401) throw error
   }
 
   const active = session === current ? await refreshSession() : session
   if (!active) throw new RequestError('Сесія завершилася. Увійдіть ще раз.', 401)
-  return authApi.profile(active.accessToken, signal)
+  return send(active.accessToken)
 }

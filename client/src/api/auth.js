@@ -19,7 +19,7 @@ function fieldErrors(errors) {
   return fields
 }
 
-async function request(path, { method = 'GET', body, token, signal } = {}) {
+export async function request(path, { method = 'GET', body, token, signal } = {}) {
   let response
   try {
     response = await fetch(baseUrl + path, {
@@ -51,8 +51,8 @@ async function request(path, { method = 'GET', body, token, signal } = {}) {
 }
 
 export const authApi = {
-  login: body => request('/auth/login', { method: 'POST', body }),
-  register: body => request('/auth/register', { method: 'POST', body }),
+  login: (body, signal) => request('/auth/login', { method: 'POST', body, signal }),
+  register: (body, signal) => request('/auth/register', { method: 'POST', body, signal }),
   refresh: refreshToken => request('/auth/refresh', { method: 'POST', body: { refreshToken } }),
   profile: (token, signal) => request('/auth/me', { token, signal }),
 }
