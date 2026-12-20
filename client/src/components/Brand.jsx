@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
 import '../styles/brand.css'
 
-export function Brand() {
+export function Brand({ linked = true }) {
+  const Element = linked ? Link : 'span'
+  const linkProps = linked ? { to: '/', 'aria-label': 'ProjectG — головна' } : {}
   return (
-    <Link className="site-brand" to="/" aria-label="ProjectG — головна">
+    <Element className="site-brand" {...linkProps}>
       <span className="site-mark" aria-hidden="true"><i /><i /><i /><i /></span>
       <span>Project<span>G</span></span>
-    </Link>
+    </Element>
   )
 }

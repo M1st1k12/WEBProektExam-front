@@ -14,9 +14,22 @@
 .friends-search .field { flex: 1; font-size: 14px; }
 .friends-feedback { padding-top: 20px; display: flex; gap: 20px; align-items: center; }
 .friends-results { padding-top: 24px; }
-.friends-tabs { display: flex; gap: 24px; margin: 30px 0 24px; border-bottom: 1px solid #34383f; }
+.friends-tabs { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 30px 0 24px; border-bottom: 1px solid #34383f; }
 .friends-tabs button { background: none; color: var(--muted); border: 0; border-bottom: 3px solid transparent; padding: 15px 0; cursor: pointer; font-weight: 700; }
-.friends-tabs button[aria-pressed=true] { border-color: var(--accent); color: #fff; }
+.friends-tabs .friends-reload { margin-inline-start: auto; }
+.friends-tabs .friends-reload:disabled { opacity: .6; cursor: wait; }
+.friends-tabs button[aria-pressed] { position: relative; }
+.friends-tabs button[aria-pressed]::after {
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  content: '';
+}
+.friends-tabs button[aria-pressed=true] { color: #fff; }
+.friends-tabs button[aria-pressed=true]::after { transform: scaleX(1); }
 .friends-tabs span { margin-left: 8px; color: var(--accent); }
 .user-card { display: flex; align-items: center; gap: 16px; padding: 20px; margin-bottom: 12px; border: 1px solid #363b45; border-radius: 14px; background: #22252c; }
 .user-avatar { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 15px; background: #39432c; color: var(--accent); font-weight: 800; }
@@ -29,4 +42,13 @@
 .friends-empty h2 { font-size: 22px; }
 .friends-empty p { color: var(--muted); line-height: 1.6; }
 @media (max-width: 600px) { .friends-page { padding: 20px 16px 40px; } .friends-header nav { gap: 14px; font-size: 14px; } .friends-intro { padding-top: 36px; } .friends-search form { align-items: stretch; flex-direction: column; } .user-card { flex-wrap: wrap; } .user-actions { width: 100%; } .user-actions .button { flex: 1; } .friends-feedback { align-items: stretch; flex-direction: column; } }
-@media (prefers-reduced-motion: no-preference) { .user-card { animation: friend-appear .25s ease-out; } .button { transition: filter .15s, transform .15s; } .button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); } @keyframes friend-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } } }
+@media (prefers-reduced-motion: no-preference) {
+  .friends-search { animation: social-enter 320ms 40ms ease-out backwards; }
+  .friends-list, .friends-results { animation: social-enter 230ms ease-out; }
+  .friends-page .social-row { animation: social-enter 240ms ease-out backwards; }
+  .friends-page .social-row:nth-of-type(2) { animation-delay: 35ms; }
+  .friends-page .social-row:nth-of-type(3) { animation-delay: 70ms; }
+  .friends-page .social-row:nth-of-type(4) { animation-delay: 105ms; }
+  .friends-tabs button { transition: color 150ms ease; }
+  .friends-tabs button[aria-pressed]::after { transition: transform 230ms cubic-bezier(.22,.7,.25,1); }
+}

@@ -45,9 +45,3 @@ dd { margin: 3px 0 14px; overflow-wrap: anywhere; }
 .club-rail nav .active { background:#303623; color:var(--accent); }
 .social-row-actions { flex-wrap:wrap; }
 @media(max-width:760px) { .club-layout { display:block; } .social-row { flex-wrap:wrap; } }
-@media (prefers-reduced-motion: no-preference) {
-  .social-profile-banner, .social-row { animation: club-arrive .32s ease-out both; }
-  .social-row:nth-of-type(2) { animation-delay: 45ms; }
-  .social-row:nth-of-type(3) { animation-delay: 90ms; }
-  @keyframes club-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-}

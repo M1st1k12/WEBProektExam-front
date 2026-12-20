@@ -19,14 +19,16 @@ function fieldErrors(errors) {
   return fields
 }
 
-export async function request(path, { method = 'GET', body, token, signal } = {}) {
+export async function request(path, { method = 'GET', body, token, signal, session = false } = {}) {
   let response
   try {
     response = await fetch(baseUrl + path, {
       method,
       signal,
+      credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
+        ...(session && { 'X-ProjectG-Session': '1' }),
         ...(body && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
@@ -53,6 +55,7 @@ export async function request(path, { method = 'GET', body, token, signal } = {}
 export const authApi = {
   login: (body, signal) => request('/auth/login', { method: 'POST', body, signal }),
   register: (body, signal) => request('/auth/register', { method: 'POST', body, signal }),
-  refresh: refreshToken => request('/auth/refresh', { method: 'POST', body: { refreshToken } }),
+  refresh: () => request('/auth/refresh', { method: 'POST', session: true }),
+  logout: () => request('/auth/logout', { method: 'POST', session: true }),
   profile: (token, signal) => request('/auth/me', { token, signal }),
 }

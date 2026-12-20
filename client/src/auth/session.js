@@ -1,6 +1,6 @@
 import { authApi, RequestError } from '../api/auth'
 
-// The backend returns both tokens in JSON, so the session stays in memory.
+// Only the access token stays in JS memory. The browser manages the refresh cookie.
 let session = null
 let refreshTimer
 let pendingRefresh
@@ -40,24 +40,27 @@ function setSession(next) {
 }
 
 function readSession(data) {
-  if (typeof data?.accessToken !== 'string' || !data.accessToken ||
-      typeof data.refreshToken !== 'string' || !data.refreshToken) {
+  if (typeof data?.accessToken !== 'string' || !data.accessToken) {
     throw new RequestError('Сервер не повернув дані сесії.', 0)
   }
   return {
     accessToken: data.accessToken,
-    refreshToken: data.refreshToken,
     expiresAt: Date.parse(data.accessTokenExpiresAt),
   }
+}
+
+function withSessionLock(task) {
+  const locks = globalThis.navigator?.locks
+  // Tabs share the cookie. Serialize requests that can rotate it.
+  return locks ? locks.request('projectg-session', task) : task()
 }
 
 function refreshSession() {
   if (pendingRefresh) return pendingRefresh
   const current = session
-  if (!current) return Promise.resolve(null)
 
   // Timed refresh and a 401 can arrive together. Rotate the token only once.
-  const refresh = authApi.refresh(current.refreshToken)
+  const refresh = withSessionLock(authApi.refresh)
     .then(data => {
       if (session === current) setSession(readSession(data))
       return session
@@ -76,11 +79,20 @@ function refreshSession() {
   return refresh
 }
 
+export function restoreSession() {
+  return session ? Promise.resolve(session) : refreshSession()
+}
+
 export async function login(credentials, signal) {
-  const next = readSession(await authApi.login(credentials, signal))
+  const next = readSession(await withSessionLock(() => authApi.login(credentials, signal)))
   signal?.throwIfAborted()
   pendingRefresh = undefined
   setSession(next)
+}
+
+export async function logout() {
+  await withSessionLock(authApi.logout)
+  setSession(null)
 }
 
 export async function loadProfile(signal) {

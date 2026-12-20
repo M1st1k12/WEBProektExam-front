@@ -2,6 +2,18 @@ import { NavLink } from 'react-router-dom'
 import { Brand } from './Brand'
 import '../styles/auth.css'
 
+export function SessionLoading() {
+  return (
+    <main className="session-loading">
+      <div className="session-loading-content">
+        <Brand linked={false} />
+        <div className="session-loading-track" aria-hidden="true" />
+        <p role="status">Відновлюємо сесію…</p>
+      </div>
+    </main>
+  )
+}
+
 export function AccountPanel({ title, titleId, registering, children }) {
   return (
     <main className="auth-screen">

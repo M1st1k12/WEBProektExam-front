@@ -1,13 +1,26 @@
 import { Player } from '../components/UserCard'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { loadProfile } from '../auth/session'
+import { loadProfile, logout } from '../auth/session'
 import { ClubLayout } from '../components/ClubLayout'
 import { Button } from '../components/Button'
 
 export function ProfilePage() {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [leaving, setLeaving] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+
+  async function signOut() {
+    setLeaving(true)
+    setLogoutError('')
+    try {
+      await logout()
+    } catch (error) {
+      setLogoutError(error.message)
+      setLeaving(false)
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,7 +35,13 @@ export function ProfilePage() {
   }, [attempt])
 
   return (
-    <ClubLayout><section className="social-screen"><header className="social-heading"><h1>Мій профіль</h1></header>
+    <ClubLayout><section className="social-screen"><header className="social-heading">
+      <h1>Мій профіль</h1>
+      <Button className="social-button social-button--subtle" disabled={leaving} onClick={signOut}>
+        {leaving ? 'Виходимо…' : 'Вийти'}
+      </Button>
+    </header>
+      {logoutError && <p className="error" role="alert">{logoutError}</p>}
 
       {result.status === 'loading' && <p role="status">Завантажуємо профіль…</p>}
       {result.status === 'ready' && (

@@ -1,5 +1,54 @@
 :root:has(.auth-screen) { scrollbar-gutter: stable both-edges; }
 
+.session-loading {
+  display: grid;
+  min-height: 100svh;
+  padding: 20px;
+  place-items: center;
+  background: #101112;
+}
+
+.session-loading-content {
+  width: min(100%, 240px);
+  text-align: center;
+  animation: session-loading-show 120ms ease-out 150ms both;
+}
+
+.session-loading-content p { margin: 15px 0 0; color: var(--muted); font-size: .85rem; }
+.session-loading-track {
+  height: 3px;
+  margin-top: 21px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2a3023;
+}
+
+.session-loading-track::before {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  content: '';
+}
+
+@keyframes session-loading-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-loading-track::before { animation: session-loading-slide 950ms 150ms ease-in-out infinite alternate; }
+  @keyframes session-loading-slide {
+    from { transform: translateX(0); }
+    to { transform: translateX(150%); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-loading-content { animation-timing-function: step-end; }
+}
+
 .auth-screen {
   --auth-line: #34372d;
   --auth-muted: #aeb5bc;

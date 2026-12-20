@@ -5,6 +5,12 @@ import { Button } from '../components/Button'
 import { UserCard } from '../components/UserCard'
 import './FriendsPage.css'
 
+const friendshipLabels = {
+  friends: 'У друзях',
+  request_sent: 'Заявку надіслано',
+  request_received: 'Є вхідна заявка',
+}
+
 export function FriendsPage() {
   const [tab, setTab] = useState('friends')
   const [friends, setFriends] = useState([])
@@ -15,6 +21,7 @@ export function FriendsPage() {
   const [searching, setSearching] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [listError, setListError] = useState('')
   const [notice, setNotice] = useState('')
   const [attempt, setAttempt] = useState(0)
   const searchController = useRef(null)
@@ -22,12 +29,12 @@ export function FriendsPage() {
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
-    setError('')
+    setListError('')
     Promise.all([friendsApi.list(controller.signal), friendsApi.requests(controller.signal)])
       .then(([list, pending]) => {
         if (!controller.signal.aborted) { setFriends(list); setRequests(pending) }
       })
-      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+      .catch(error => { if (!controller.signal.aborted) setListError(error.message) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [attempt])
@@ -72,36 +79,37 @@ export function FriendsPage() {
           <Button type="submit" disabled={searching || busy}>{searching ? 'Шукаємо…' : 'Знайти гравця'}</Button>
         </form>
       </section>
-      {error && <div className="friends-feedback" role="alert"><p className="error">{error}</p><Button disabled={loading || busy} onClick={() => setAttempt(value => value + 1)}>Оновити список</Button></div>}
+      {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
       {results !== null && <section className="social-panel friends-results" aria-label="Результати пошуку">
         <h2>Результати пошуку</h2>
         {!results.length && <p>Гравців не знайдено. Перевір нікнейм.</p>}
         {results.map(user => <UserCard key={user.id} user={user}>
-          {user.relationship === 'none'
-            ? <Button disabled={busy} onClick={() => act(() => friendsApi.invite(user.id), 'Заявку надіслано.')}>Додати в друзі</Button>
-            : <span className="user-label">{{ friend: 'У друзях', outgoing: 'Заявку надіслано', incoming: 'Є вхідна заявка' }[user.relationship]}</span>}
+          {user.friendshipStatus === 'none'
+            ? <Button disabled={busy} onClick={() => act(() => friendsApi.invite(user.username), 'Заявку надіслано.')}>Додати в друзі</Button>
+            : <span className="user-label">{friendshipLabels[user.friendshipStatus]}</span>}
         </UserCard>)}
       </section>}
       <div className="friends-tabs" aria-label="Списки гравців">
         <button aria-pressed={tab === 'friends'} onClick={() => setTab('friends')}>Мої друзі <span>{friends.length}</span></button>
         <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Заявки <span>{requests.incoming.length + requests.outgoing.length}</span></button>
+        <button type="button" className="friends-reload" disabled={loading || busy} onClick={() => setAttempt(value => value + 1)}>Оновити список</button>
       </div>
-      {loading ? <p role="status">Завантажуємо твою команду…</p> : !error && <section className="social-panel friends-list" aria-label={tab === 'friends' ? 'Мої друзі' : 'Заявки в друзі'}>
+      {listError && <p className="error" role="alert">{listError}</p>}
+      {loading ? <p role="status">Завантажуємо твою команду…</p> : !listError && <section key={tab} className="social-panel friends-list" aria-label={tab === 'friends' ? 'Мої друзі' : 'Заявки в друзі'}>
         {tab === 'friends' ? friends.length ? friends.map(user => <UserCard key={user.id} user={user}>
           <Button disabled={busy} onClick={() => { if (window.confirm(`Видалити ${user.username} з друзів?`)) act(() => friendsApi.remove(user.id), 'Гравця видалено з друзів.') }}>Видалити з друзів</Button>
         </UserCard>) : <div className="friends-empty"><span aria-hidden="true">＋</span><h2>Твоя команда починається тут</h2><p>Знайди друга за нікнеймом і надішли першу заявку.</p></div>
         : <><h2>Вхідні</h2>{!requests.incoming.length && <p className="user-label">Поки що немає вхідних заявок.</p>}
-          {requests.incoming.map(item => <UserCard key={item.id} user={item.user}>
-            <Button disabled={busy} onClick={() => act(() => friendsApi.accept(item.id), 'Тепер ви друзі!')}>Прийняти</Button>
-            <Button disabled={busy} onClick={() => act(() => friendsApi.decline(item.id), 'Заявку відхилено.')}>Відхилити</Button>
+          {requests.incoming.map(item => <UserCard key={item.requestId} user={item.user}>
+            <Button disabled={busy} onClick={() => act(() => friendsApi.accept(item.requestId), 'Тепер ви друзі!')}>Прийняти</Button>
+            <Button disabled={busy} onClick={() => act(() => friendsApi.decline(item.requestId), 'Заявку відхилено.')}>Відхилити</Button>
           </UserCard>)}
           <h2>Надіслані</h2>{!requests.outgoing.length && <p className="user-label">Ти ще не надсилав заявок.</p>}
-          {requests.outgoing.map(item => <UserCard key={item.id} user={item.user}>
-            <Button disabled={busy} onClick={() => act(() => friendsApi.decline(item.id), 'Заявку скасовано.')}>Скасувати заявку</Button>
+          {requests.outgoing.map(item => <UserCard key={item.requestId} user={item.user}>
+            <Button disabled={busy} onClick={() => act(() => friendsApi.cancel(item.requestId), 'Заявку скасовано.')}>Скасувати заявку</Button>
           </UserCard>)}</>}
       </section>}
     </div></ClubLayout>
   )
 }
-
