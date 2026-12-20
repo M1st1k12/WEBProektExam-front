@@ -1,7 +1,5 @@
 node_modules/
 dist/
 *.local
-/server/backend/
-/server/.tools/
-/server/.data/
+/server/
 /AGENTS.md

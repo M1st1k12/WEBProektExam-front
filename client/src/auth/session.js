@@ -83,6 +83,17 @@ export function restoreSession() {
   return session ? Promise.resolve(session) : refreshSession()
 }
 
+export async function getAccessToken() {
+  const current = session
+  if (!current) throw new RequestError('Увійдіть до свого акаунта.', 401)
+
+  const active = pendingRefresh
+    ? await pendingRefresh
+    : current.expiresAt <= Date.now() ? await refreshSession() : current
+  if (!active || active !== session) throw new RequestError('Сесія завершилася. Увійдіть ще раз.', 401)
+  return active.accessToken
+}
+
 export async function login(credentials, signal) {
   const next = readSession(await withSessionLock(() => authApi.login(credentials, signal)))
   signal?.throwIfAborted()

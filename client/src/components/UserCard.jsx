@@ -1,10 +1,10 @@
-export function Player({ user, caption, color = 'violet' }) {
+export function Player({ user, caption, color = 'violet', name = user.username }) {
   return (
     <div className="social-player">
       <span className={'social-avatar social-avatar--' + color} aria-hidden="true">
         {user.username.slice(0, 2).toUpperCase()}
       </span>
-      <div><strong>{user.username}</strong><span className="social-player-caption">{caption}</span></div>
+      <div><strong>{name}</strong>{caption && <span className="social-player-caption">{caption}</span>}</div>
     </div>
   )
 }

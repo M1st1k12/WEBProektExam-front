@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ClubLayout } from '../components/ClubLayout'
 import { friendsApi } from '../api/friends'
 import { Button } from '../components/Button'
-import { UserCard } from '../components/UserCard'
+import { Player, UserCard } from '../components/UserCard'
+import { useFriendNotifications } from '../notifications/NotificationsProvider'
 import './FriendsPage.css'
 
 const friendshipLabels = {
@@ -11,35 +13,142 @@ const friendshipLabels = {
   request_received: 'Є вхідна заявка',
 }
 
+const requestDate = new Intl.DateTimeFormat('uk-UA', {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+})
+
+function RequestGroup({ direction, requests, loading, error, busy, onAction }) {
+  const isIncoming = direction === 'incoming'
+  const titleId = `friend-requests-${direction}`
+
+  return (
+    <section className={`social-panel request-group request-group--${direction}`} aria-labelledby={titleId} aria-busy={loading}>
+      <header className="request-group-header">
+        <h2 id={titleId}>{isIncoming ? 'Вхідні' : 'Надіслані'}</h2>
+        <span className="request-count">{requests.length}</span>
+      </header>
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && !requests.length && <p className="request-empty" role="status">Завантажуємо заявки…</p>}
+      {!loading && !error && !requests.length && (
+        <p className="request-empty">{isIncoming ? 'Нових заявок поки немає.' : 'Знайди гравця за нікнеймом, щоб надіслати заявку.'}</p>
+      )}
+      {requests.length > 0 && (
+        <ul className="request-list">
+          {requests.map(({ requestId, user, createdAt }) => {
+            const date = createdAt && new Date(createdAt)
+            const name = user.displayName?.trim() || user.username
+            return (
+              <li className="request-card" key={requestId}>
+                <Player
+                  user={user}
+                  name={name}
+                  color={isIncoming ? 'teal' : 'violet'}
+                  caption={name === user.username ? null : `@${user.username}`}
+                />
+                <div className="request-meta">
+                  {!isIncoming && <span className="request-status">Очікує відповіді</span>}
+                  {date && Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()}>{requestDate.format(date)}</time>}
+                </div>
+                <div className="request-actions">
+                  {isIncoming ? (
+                    <>
+                      <Button className="social-button social-button--primary" disabled={busy} onClick={() => onAction(() => friendsApi.accept(requestId), 'Тепер ви друзі!')}>Прийняти</Button>
+                      <Button className="social-button social-button--subtle" disabled={busy} onClick={() => onAction(() => friendsApi.decline(requestId), 'Заявку відхилено.')}>Відхилити</Button>
+                    </>
+                  ) : (
+                    <Button className="social-button social-button--subtle" disabled={busy} onClick={() => onAction(() => friendsApi.cancel(requestId), 'Заявку скасовано.')}>Скасувати заявку</Button>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function RemoveFriendDialog({ user, onDecision }) {
+  const dialog = useRef(null)
+  const cancel = useRef(null)
+
+  useLayoutEffect(() => {
+    if (!dialog.current.open) dialog.current.showModal()
+    cancel.current.focus()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="friends-remove-dialog"
+      aria-labelledby="remove-friend-title"
+      aria-describedby="remove-friend-description"
+      onClose={event => onDecision(event.currentTarget.returnValue === 'remove')}
+    >
+      <h2 id="remove-friend-title">Видалити з друзів?</h2>
+      <p id="remove-friend-description">
+        <strong>{user.username}</strong> зникне з твого списку друзів. Щоб додати знову, потрібно надіслати нову заявку.
+      </p>
+      <form method="dialog" className="friends-remove-actions">
+        <button ref={cancel} type="submit" className="social-button social-button--subtle" value="cancel">Скасувати</button>
+        <button type="submit" className="social-button friends-remove-confirm" value="remove">Видалити</button>
+      </form>
+    </dialog>
+  )
+}
+
 export function FriendsPage() {
-  const [tab, setTab] = useState('friends')
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'requests' ? 'requests' : 'friends'
+  const { incoming, incomingError, incomingLoading, refreshIncoming } = useFriendNotifications()
   const [friends, setFriends] = useState([])
-  const [requests, setRequests] = useState({ incoming: [], outgoing: [] })
+  const [outgoing, setOutgoing] = useState([])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [outgoingLoading, setOutgoingLoading] = useState(true)
   const [searching, setSearching] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [listError, setListError] = useState('')
+  const [outgoingError, setOutgoingError] = useState('')
   const [notice, setNotice] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [friendToRemove, setFriendToRemove] = useState(null)
   const searchController = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
+    setOutgoingLoading(true)
     setListError('')
-    Promise.all([friendsApi.list(controller.signal), friendsApi.requests(controller.signal)])
-      .then(([list, pending]) => {
-        if (!controller.signal.aborted) { setFriends(list); setRequests(pending) }
-      })
+    setOutgoingError('')
+    friendsApi.list(controller.signal)
+      .then(list => { if (!controller.signal.aborted) setFriends(list) })
       .catch(error => { if (!controller.signal.aborted) setListError(error.message) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    friendsApi.outgoing(controller.signal)
+      .then(list => { if (!controller.signal.aborted) setOutgoing(list) })
+      .catch(error => { if (!controller.signal.aborted) setOutgoingError(error.message) })
+      .finally(() => { if (!controller.signal.aborted) setOutgoingLoading(false) })
     return () => controller.abort()
   }, [attempt])
 
   useEffect(() => () => searchController.current?.abort(), [])
+
+  function setTab(next) {
+    setParams(previous => {
+      const updated = new URLSearchParams(previous)
+      if (next === 'requests') updated.set('tab', 'requests')
+      else updated.delete('tab')
+      return updated
+    })
+  }
+
+  function refreshLists() {
+    setAttempt(value => value + 1)
+    void refreshIncoming()
+  }
 
   async function search(event) {
     event.preventDefault()
@@ -63,7 +172,7 @@ export function FriendsPage() {
       await action()
       setNotice(message)
       setResults(null)
-      setAttempt(value => value + 1)
+      refreshLists()
     } catch (error) { setError(error.message) }
     finally { setBusy(false) }
   }
@@ -84,32 +193,45 @@ export function FriendsPage() {
       {results !== null && <section className="social-panel friends-results" aria-label="Результати пошуку">
         <h2>Результати пошуку</h2>
         {!results.length && <p>Гравців не знайдено. Перевір нікнейм.</p>}
-        {results.map(user => <UserCard key={user.id} user={user}>
-          {user.friendshipStatus === 'none'
-            ? <Button disabled={busy} onClick={() => act(() => friendsApi.invite(user.username), 'Заявку надіслано.')}>Додати в друзі</Button>
-            : <span className="user-label">{friendshipLabels[user.friendshipStatus]}</span>}
-        </UserCard>)}
+        {results.map(user => {
+          const status = incoming.some(item => item.user.id === user.id) ? 'request_received' : user.friendshipStatus
+          return (
+            <UserCard key={user.id} user={user}>
+              {status === 'none'
+                ? <Button disabled={busy} onClick={() => act(() => friendsApi.invite(user.username), 'Заявку надіслано.')}>Додати в друзі</Button>
+                : <span className="user-label">{friendshipLabels[status]}</span>}
+            </UserCard>
+          )
+        })}
       </section>}
       <div className="friends-tabs" aria-label="Списки гравців">
         <button aria-pressed={tab === 'friends'} onClick={() => setTab('friends')}>Мої друзі <span>{friends.length}</span></button>
-        <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Заявки <span>{requests.incoming.length + requests.outgoing.length}</span></button>
-        <button type="button" className="friends-reload" disabled={loading || busy} onClick={() => setAttempt(value => value + 1)}>Оновити список</button>
+        <button aria-pressed={tab === 'requests'} onClick={() => setTab('requests')}>Заявки <span>{incoming.length + outgoing.length}</span></button>
+        <button type="button" className="friends-reload" disabled={loading || busy || (tab === 'requests' && (incomingLoading || outgoingLoading))} onClick={refreshLists}>Оновити список</button>
       </div>
-      {listError && <p className="error" role="alert">{listError}</p>}
-      {loading ? <p role="status">Завантажуємо твою команду…</p> : !listError && <section key={tab} className="social-panel friends-list" aria-label={tab === 'friends' ? 'Мої друзі' : 'Заявки в друзі'}>
-        {tab === 'friends' ? friends.length ? friends.map(user => <UserCard key={user.id} user={user}>
-          <Button disabled={busy} onClick={() => { if (window.confirm(`Видалити ${user.username} з друзів?`)) act(() => friendsApi.remove(user.id), 'Гравця видалено з друзів.') }}>Видалити з друзів</Button>
-        </UserCard>) : <div className="friends-empty"><span aria-hidden="true">＋</span><h2>Твоя команда починається тут</h2><p>Знайди друга за нікнеймом і надішли першу заявку.</p></div>
-        : <><h2>Вхідні</h2>{!requests.incoming.length && <p className="user-label">Поки що немає вхідних заявок.</p>}
-          {requests.incoming.map(item => <UserCard key={item.requestId} user={item.user}>
-            <Button disabled={busy} onClick={() => act(() => friendsApi.accept(item.requestId), 'Тепер ви друзі!')}>Прийняти</Button>
-            <Button disabled={busy} onClick={() => act(() => friendsApi.decline(item.requestId), 'Заявку відхилено.')}>Відхилити</Button>
-          </UserCard>)}
-          <h2>Надіслані</h2>{!requests.outgoing.length && <p className="user-label">Ти ще не надсилав заявок.</p>}
-          {requests.outgoing.map(item => <UserCard key={item.requestId} user={item.user}>
-            <Button disabled={busy} onClick={() => act(() => friendsApi.cancel(item.requestId), 'Заявку скасовано.')}>Скасувати заявку</Button>
-          </UserCard>)}</>}
-      </section>}
+      {tab === 'friends' ? (
+        loading ? <p role="status">Завантажуємо твою команду…</p> :
+        listError ? <p className="error" role="alert">{listError}</p> : (
+          <section className="social-panel friends-list" aria-label="Мої друзі">
+            {friends.length ? friends.map(user => (
+              <UserCard key={user.id} user={user}>
+                <Button disabled={busy} onClick={() => setFriendToRemove(user)}>Видалити з друзів</Button>
+              </UserCard>
+            )) : <div className="friends-empty"><span aria-hidden="true">＋</span><h2>Твоя команда починається тут</h2><p>Знайди друга за нікнеймом і надішли першу заявку.</p></div>}
+          </section>
+        )
+      ) : (
+        <div className="request-groups">
+          <RequestGroup direction="incoming" requests={incoming} loading={incomingLoading} error={incomingError} busy={busy || incomingLoading} onAction={act} />
+          <RequestGroup direction="outgoing" requests={outgoing} loading={outgoingLoading} error={outgoingError} busy={busy || outgoingLoading} onAction={act} />
+        </div>
+      )}
+      {friendToRemove && (
+        <RemoveFriendDialog user={friendToRemove} onDecision={confirmed => {
+          setFriendToRemove(null)
+          if (confirmed) void act(() => friendsApi.remove(friendToRemove.id), 'Гравця видалено з друзів.')
+        }} />
+      )}
     </div></ClubLayout>
   )
 }

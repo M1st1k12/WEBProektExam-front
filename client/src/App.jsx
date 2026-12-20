@@ -11,6 +11,7 @@ import { InvitationsPage } from './pages/InvitationsPage'
 import { MatchPage } from './pages/MatchPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RoomPage } from './pages/RoomPage'
+import { NotificationsProvider } from './notifications/NotificationsProvider'
 
 export function App() {
   const authenticated = useSyncExternalStore(subscribe, isAuthenticated)
@@ -28,6 +29,7 @@ export function App() {
 
   return (
     <BrowserRouter>
+      <NotificationsProvider authenticated={authenticated}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/catalog" element={<CatalogPage />} />
@@ -45,6 +47,7 @@ export function App() {
         </Route>
         <Route path="*" element={restoring ? sessionStatus : <Navigate to={authenticated ? '/profile' : '/login'} replace />} />
       </Routes>
+      </NotificationsProvider>
     </BrowserRouter>
   )
 }

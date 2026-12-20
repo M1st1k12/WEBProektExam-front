@@ -7,13 +7,8 @@ function send(path, options = {}) {
 
 export const friendsApi = {
   list: signal => send('/friends', { signal }),
-  async requests(signal) {
-    const [incoming, outgoing] = await Promise.all([
-      send('/friends/requests/incoming', { signal }),
-      send('/friends/requests/outgoing', { signal }),
-    ])
-    return { incoming, outgoing }
-  },
+  incoming: signal => send('/friends/requests/incoming', { signal }),
+  outgoing: signal => send('/friends/requests/outgoing', { signal }),
   search: (query, signal) => send(`/users/search?query=${encodeURIComponent(query)}`, { signal }),
   invite: username => send('/friends/requests', { method: 'POST', body: { username } }),
   accept: id => send(`/friends/requests/${encodeURIComponent(id)}/accept`, { method: 'POST' }),
