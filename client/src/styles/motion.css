@@ -1,0 +1,16 @@
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes projectg-enter {
+    from { opacity: .48; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes projectg-badge {
+    from { opacity: .5; transform: scale(.78); }
+    70% { transform: scale(1.09); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .club-rail nav a {
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+}

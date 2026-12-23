@@ -1,15 +1,18 @@
-import { Player } from '../components/UserCard'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadProfile, logout } from '../auth/session'
 import { ClubLayout } from '../components/ClubLayout'
 import { Button } from '../components/Button'
+import { ProfileEditor } from '../components/ProfileEditor'
+import { ProfileCard } from '../components/ProfileCard'
 
 export function ProfilePage() {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState(false)
 
   async function signOut() {
     setLeaving(true)
@@ -35,7 +38,7 @@ export function ProfilePage() {
   }, [attempt])
 
   return (
-    <ClubLayout><section className="social-screen"><header className="social-heading">
+    <ClubLayout><section className="social-screen profile-screen"><header className="social-heading profile-heading">
       <h1>Мій профіль</h1>
       <Button className="social-button social-button--subtle" disabled={leaving} onClick={signOut}>
         {leaving ? 'Виходимо…' : 'Вийти'}
@@ -45,10 +48,33 @@ export function ProfilePage() {
 
       {result.status === 'loading' && <p role="status">Завантажуємо профіль…</p>}
       {result.status === 'ready' && (
-        <div className="social-profile-banner">
-          <Player user={result.profile} color="lime" caption={result.profile.email} />
-          <Link className="social-button social-button--primary" to="/friends">Мої друзі →</Link>
-        </div>
+        <>
+          <ProfileCard profile={result.profile}>
+            {!editing && (
+              <Button className="social-button social-button--primary" onClick={() => { setEditing(true); setSaved(false) }}>
+                Редагувати профіль
+              </Button>
+            )}
+            <Link className="social-button social-button--subtle" to="/friends">Друзі <span aria-hidden="true">→</span></Link>
+          </ProfileCard>
+          {saved && <p className="notice" role="status">Зміни збережено.</p>}
+          {editing ? <ProfileEditor profile={result.profile} onCancel={() => setEditing(false)} onSaved={profile => {
+            setResult({ status: 'ready', profile })
+            setEditing(false)
+            setSaved(true)
+          }} /> : (
+            <div className="profile-details-grid">
+              <section className="social-panel social-profile-details">
+                <h2>Про себе</h2>
+                <p>{result.profile.bio || 'Опис ще не додано.'}</p>
+              </section>
+              <section className="social-panel social-profile-details">
+                <h2>Електронна пошта</h2>
+                <p>{result.profile.email}</p>
+              </section>
+            </div>
+          )}
+        </>
       )}
       {result.status === 'error' && (
         <>

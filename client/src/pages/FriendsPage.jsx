@@ -4,6 +4,7 @@ import { ClubLayout } from '../components/ClubLayout'
 import { friendsApi } from '../api/friends'
 import { Button } from '../components/Button'
 import { Player, UserCard } from '../components/UserCard'
+import { FriendChatDialog } from '../components/FriendChatDialog'
 import { useFriendNotifications } from '../notifications/NotificationsProvider'
 import './FriendsPage.css'
 
@@ -25,7 +26,7 @@ function RequestGroup({ direction, requests, loading, error, busy, onAction }) {
     <section className={`social-panel request-group request-group--${direction}`} aria-labelledby={titleId} aria-busy={loading}>
       <header className="request-group-header">
         <h2 id={titleId}>{isIncoming ? 'Вхідні' : 'Надіслані'}</h2>
-        <span className="request-count">{requests.length}</span>
+        <span className="request-count" key={requests.length}>{requests.length}</span>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
       {loading && !requests.length && <p className="request-empty" role="status">Завантажуємо заявки…</p>}
@@ -42,6 +43,7 @@ function RequestGroup({ direction, requests, loading, error, busy, onAction }) {
                 <Player
                   user={user}
                   name={name}
+                  linked
                   color={isIncoming ? 'teal' : 'violet'}
                   caption={name === user.username ? null : `@${user.username}`}
                 />
@@ -100,7 +102,8 @@ function RemoveFriendDialog({ user, onDecision }) {
 export function FriendsPage() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'requests' ? 'requests' : 'friends'
-  const { incoming, incomingError, incomingLoading, refreshIncoming } = useFriendNotifications()
+  const chatId = tab === 'friends' ? params.get('chat') : null
+  const { incoming, incomingError, incomingLoading, refreshIncoming, unreadChats } = useFriendNotifications()
   const [friends, setFriends] = useState([])
   const [outgoing, setOutgoing] = useState([])
   const [query, setQuery] = useState('')
@@ -116,6 +119,7 @@ export function FriendsPage() {
   const [attempt, setAttempt] = useState(0)
   const [friendToRemove, setFriendToRemove] = useState(null)
   const searchController = useRef(null)
+  const chatFriend = chatId ? friends.find(user => user.id === chatId) : null
 
   useEffect(() => {
     const controller = new AbortController()
@@ -143,6 +147,15 @@ export function FriendsPage() {
       else updated.delete('tab')
       return updated
     })
+  }
+
+  function setChat(friendId) {
+    setParams(previous => {
+      const updated = new URLSearchParams(previous)
+      if (friendId) updated.set('chat', friendId)
+      else updated.delete('chat')
+      return updated
+    }, { replace: !friendId })
   }
 
   function refreshLists() {
@@ -215,7 +228,13 @@ export function FriendsPage() {
           <section className="social-panel friends-list" aria-label="Мої друзі">
             {friends.length ? friends.map(user => (
               <UserCard key={user.id} user={user}>
-                <Button disabled={busy} onClick={() => setFriendToRemove(user)}>Видалити з друзів</Button>
+                <Button className="social-button social-button--primary" onClick={() => setChat(user.id)}>
+                  Написати
+                  {unreadChats[user.id] > 0 && (
+                    <span className="friend-chat-unread" key={unreadChats[user.id]} aria-label={`Нових повідомлень: ${unreadChats[user.id]}`}>{unreadChats[user.id]}</span>
+                  )}
+                </Button>
+                <Button className="social-button social-button--subtle" disabled={busy} onClick={() => setFriendToRemove(user)}>Видалити з друзів</Button>
               </UserCard>
             )) : <div className="friends-empty"><span aria-hidden="true">＋</span><h2>Твоя команда починається тут</h2><p>Знайди друга за нікнеймом і надішли першу заявку.</p></div>}
           </section>
@@ -231,6 +250,10 @@ export function FriendsPage() {
           setFriendToRemove(null)
           if (confirmed) void act(() => friendsApi.remove(friendToRemove.id), 'Гравця видалено з друзів.')
         }} />
+      )}
+      {chatFriend && <FriendChatDialog key={chatFriend.id} friend={chatFriend} onClose={() => setChat(null)} />}
+      {chatId && !chatFriend && !loading && !listError && (
+        <p className="error" role="status">Цей чат недоступний. Перевір, чи користувач ще у списку друзів.</p>
       )}
     </div></ClubLayout>
   )

@@ -14,28 +14,25 @@ export function SessionLoading() {
   )
 }
 
-export function AccountPanel({ title, titleId, registering, children }) {
+export function AccountPanel({ title, titleId, registering, resumeFriendGame, children }) {
+  const tabState = resumeFriendGame ? { resumeFriendGame: true } : undefined
   return (
     <main className="auth-screen">
       <header className="auth-header"><Brand /></header>
       <section className="auth-form-panel" aria-labelledby={titleId}>
         <nav className="auth-tabs" data-mode={registering ? 'register' : 'login'} aria-label="Доступ до акаунта">
-          <NavLink to="/login">Вхід</NavLink>
-          <NavLink to="/register">Реєстрація</NavLink>
+          <NavLink to="/login" state={tabState}>Вхід</NavLink>
+          <NavLink to="/register" state={tabState}>Реєстрація</NavLink>
         </nav>
         <div className="auth-form-content">
-          <h1 id={titleId}>{title}</h1>
-          <p className="auth-description">
-            {registering ? 'Друзі зможуть знайти тебе за нікнеймом.' : 'Увійди до свого акаунта ProjectG.'}
-          </p>
+          <div className="auth-intro" key={title}>
+            <h1 id={titleId}>{title}</h1>
+            <p className="auth-description">
+              {registering ? 'Друзі знайдуть тебе за ніком.' : 'Увійди, щоб грати з друзями.'}
+            </p>
+          </div>
           {children}
         </div>
-        {!registering && (
-          <div className="auth-friends-note">
-            <strong>Збери свою команду</strong>
-            <p>Після входу знайди друзів за нікнеймом і надішли заявку.</p>
-          </div>
-        )}
       </section>
       <aside className="auth-visual">
         <div className="auth-artwork" aria-hidden="true" />

@@ -33,6 +33,7 @@
   font-weight: 800;
   text-align: center;
 }
+.notifications-bell:hover { background: #2b3424; border-color: #788b55; }
 
 .notifications-announcement {
   position: absolute;
@@ -105,9 +106,29 @@
   text-decoration: none;
 }
 .notifications-toast-link:hover { background: #e7ff9a; }
+.notifications-invite-actions { display: grid; grid-column: 1 / -1; gap: 7px; }
+.notifications-invite-actions .notifications-toast-link { border: 0; cursor: pointer; }
+.notifications-invite-actions .notifications-toast-link:disabled { background: #343e2d; color: #d7ddce; cursor: default; }
+.notifications-invite-chat { justify-self: start; padding: 8px 3px; color: #e0d1ff; font-size: 13px; }
+
+.notifications-toast--message {
+  border-color: #514762;
+  background: radial-gradient(ellipse at 0% 0%, #382f49, transparent 70%), #1b1e20;
+}
+.notifications-toast--message .notifications-toast-avatar {
+  border-color: #665682;
+  background: #403554;
+  color: #e0d1ff;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .notifications-toast { animation: notification-arrive .24s ease-out both; }
+  .notifications-bell > span { animation: projectg-badge 250ms ease-out backwards; }
+  .notifications-bell, .notifications-toast-link, .notifications-toast-close {
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  .notifications-toast-link > span { transition: transform 160ms ease-out; }
+  .notifications-toast-link:is(:hover, :focus-visible) > span { transform: translateX(3px); }
   @keyframes notification-arrive {
     from { opacity: 0; transform: translateY(8px); }
   }

@@ -60,6 +60,27 @@
 }
 
 .library-topbar .site-brand { display: none; }
+.library-account {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 220px;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid #3d4738;
+  border-radius: 12px;
+  background: #1b211a;
+  color: #f3f5ef;
+  text-decoration: none;
+}
+.library-account:hover { border-color: #718650; background: #252e20; }
+.library-account .social-avatar { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; font-size: 12px; }
+.library-account-copy { display: grid; min-width: 0; gap: 2px; }
+.library-account-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 1.15; }
+.library-account-copy > span { color: #b7c1af; font-size: 12px; white-space: nowrap; }
+.library-account-arrow { margin-inline-start: 2px; color: var(--accent); font-size: 20px; line-height: 1; }
 .library-search {
   display: flex;
   align-items: center;
@@ -194,7 +215,8 @@
 .library-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .game-detail { width: min(100% - 36px, 1000px); margin: 0 auto; padding: 24px 0 44px; }
-.game-detail header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 25px; }
+.game-detail > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 25px; }
+.game-detail-back > span { color: var(--accent); font-size: 17px; line-height: 1; }
 .game-detail-card { overflow: hidden; border: 1px solid var(--library-edge); border-radius: 18px; background: var(--library-panel); }
 .game-detail-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .game-detail-copy { padding: clamp(20px, 4vw, 40px); }
@@ -203,8 +225,13 @@
 .game-detail-copy .game-detail-status { margin-top: 18px; color: var(--library-muted); font-size: 14px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .library-hero-copy { animation: library-reveal 460ms cubic-bezier(.22,.7,.25,1) both; }
-  .library-game-grid { animation: library-reveal 240ms cubic-bezier(.22,.7,.25,1) both; }
+  .library-topbar, .game-detail > header { animation: projectg-enter 220ms ease-out backwards; }
+  .library-section-header, .library-filters { animation: projectg-enter 240ms 55ms ease-out backwards; }
+  .library-hero-copy { animation: projectg-enter 460ms cubic-bezier(.22,.7,.25,1) backwards; }
+  .library-hero-game { animation: projectg-enter 290ms 110ms ease-out backwards; }
+  .library-game-grid, .library-empty { animation: projectg-enter 240ms cubic-bezier(.22,.7,.25,1) backwards; }
+  .game-detail-card, .game-detail > h1 { animation: projectg-enter 300ms 45ms ease-out backwards; }
+  .game-detail-copy { animation: projectg-enter 260ms 95ms ease-out backwards; }
   .library-hero::after {
     position: absolute;
     z-index: -1;
@@ -219,13 +246,13 @@
   .game-card-art img, .game-card-arrow { transition: transform 240ms cubic-bezier(.22,.7,.25,1); }
   .game-card:focus-within .game-card-arrow { color: var(--accent); transform: translate(2px, -2px); }
   .library-cta, .library-secondary, .library-filters button { transition: background-color 150ms ease, border-color 150ms ease; }
-  .library-hero-actions .library-cta span { transition: transform 180ms ease-out; }
+  .library-navigation a, .library-rail-categories button, .library-search { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+  .library-account { transition: background-color 160ms ease, border-color 160ms ease; }
+  .library-account-arrow { transition: transform 160ms ease-out; }
+  .library-account:is(:hover, :focus-visible) .library-account-arrow { transform: translateX(2px); }
+  .library-hero-actions .library-cta span, .game-detail-back > span { transition: transform 180ms ease-out; }
   .library-hero-actions .library-cta:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
-
-  @keyframes library-reveal {
-    from { opacity: .48; transform: translateY(7px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  .game-detail-back:is(:hover, :focus-visible) > span { transform: translateX(-3px); }
 
   @keyframes library-lime-light {
     0% { opacity: 0; transform: translateX(-8%); }
@@ -253,6 +280,8 @@
   .library-topbar .site-brand { display: inline-flex; justify-self: start; }
   .library-search { grid-column: 1 / -1; grid-row: 2; width: 100%; }
   .library-topbar > .library-cta { grid-row: 1; grid-column: 2; }
+  .library-topbar > .library-account { grid-row: 1; grid-column: 2; }
+  .library-account-copy strong { display: none; }
   .library-main { padding-top: 16px; }
   .library-hero { min-height: 320px; }
   .library-hero::before {

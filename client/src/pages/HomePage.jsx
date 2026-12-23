@@ -4,6 +4,7 @@ import { isAuthenticated, subscribe } from '../auth/session'
 import { categories, games } from '../catalog/games'
 import { Brand } from '../components/Brand'
 import { GameCard } from '../components/GameCard'
+import { LibraryAccountLink } from '../components/LibraryAccountLink'
 import '../styles/library.css'
 
 export function HomePage() {
@@ -65,9 +66,7 @@ export function GameLibrary({ featured = false }) {
             <input type="search" aria-label="Пошук ігор" placeholder="Знайти гру…" value={query}
               onChange={event => setFilter('q', event.target.value, true)} />
           </form>
-          <Link className="library-cta" to={authenticated ? '/profile' : '/login'}>
-            {authenticated ? 'Профіль' : 'Увійти'}
-          </Link>
+          {authenticated ? <LibraryAccountLink /> : <Link className="library-cta" to="/login">Увійти</Link>}
         </header>
 
         <main className="library-main">

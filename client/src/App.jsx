@@ -11,6 +11,7 @@ import { InvitationsPage } from './pages/InvitationsPage'
 import { MatchPage } from './pages/MatchPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RoomPage } from './pages/RoomPage'
+import { UserProfilePage } from './pages/UserProfilePage'
 import { NotificationsProvider } from './notifications/NotificationsProvider'
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
   }, [])
 
   const sessionStatus = <SessionLoading />
+  const authPage = restoring ? sessionStatus : <AuthPage authenticated={authenticated} />
 
   return (
     <BrowserRouter>
@@ -33,13 +35,12 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/catalog" element={<CatalogPage />} />
-        <Route path="/games/:slug" element={<GamePage />} />
-        <Route element={restoring ? sessionStatus : <AuthPage authenticated={authenticated} />}>
-          <Route path="/login" />
-          <Route path="/register" />
-        </Route>
+        <Route path="/games/:slug" element={<GamePage authenticated={authenticated} restoring={restoring} />} />
+        <Route path="/login" element={authPage} />
+        <Route path="/register" element={authPage} />
         <Route element={restoring ? sessionStatus : authenticated ? <Outlet /> : <Navigate to="/login" replace />}>
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/users/:username" element={<UserProfilePage />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route path="/invitations" element={<InvitationsPage />} />
           <Route path="/rooms/:id" element={<RoomPage />} />

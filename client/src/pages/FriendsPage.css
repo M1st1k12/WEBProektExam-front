@@ -126,12 +126,13 @@
 .friends-remove-confirm:hover { background: #563039; }
 @media (max-width: 600px) { .friends-page { padding: 20px 16px 40px; } .friends-header nav { gap: 14px; font-size: 14px; } .friends-intro { padding-top: 36px; } .friends-search form { align-items: stretch; flex-direction: column; } .user-card { flex-wrap: wrap; } .user-actions { width: 100%; } .user-actions .button { flex: 1; } .friends-feedback { align-items: stretch; flex-direction: column; } }
 @media (prefers-reduced-motion: no-preference) {
-  .request-group { animation: social-enter 230ms ease-out backwards; }
+  .request-group { animation: projectg-enter 230ms ease-out backwards; }
   .request-group--outgoing { animation-delay: 45ms; }
-  .friends-remove-dialog[open] { animation: social-enter 180ms ease-out; }
-  .friends-search { animation: social-enter 320ms 40ms ease-out backwards; }
-  .friends-list, .friends-results { animation: social-enter 230ms ease-out; }
-  .friends-page .social-row { animation: social-enter 240ms ease-out backwards; }
+  .friends-remove-dialog[open] { animation: projectg-enter 180ms ease-out; }
+  .friends-search { animation: projectg-enter 320ms 40ms ease-out backwards; }
+  .friends-list, .friends-results { animation: projectg-enter 230ms ease-out; }
+  .friends-page .social-row { animation: projectg-enter 240ms ease-out backwards; }
+  .request-count { animation: projectg-badge 230ms ease-out backwards; }
   .friends-page .social-row:nth-of-type(2) { animation-delay: 35ms; }
   .friends-page .social-row:nth-of-type(3) { animation-delay: 70ms; }
   .friends-page .social-row:nth-of-type(4) { animation-delay: 105ms; }
