@@ -1,0 +1,59 @@
+.four-board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, .7vw, 8px);
+  width: min(100%, 470px);
+  min-width: 0;
+  padding: clamp(5px, 1.4vw, 12px);
+  border: 1px solid #575273;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #39334f, #241f35);
+  box-shadow: 0 16px 30px #08080b80;
+}
+.four-column {
+  display: grid;
+  align-content: start;
+  gap: clamp(3px, .65vw, 7px);
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #d3cae5;
+  cursor: pointer;
+}
+.four-column[aria-disabled=true] { cursor: default; }
+.four-column[aria-disabled=false]:is(:hover, :focus-visible) { border-color: #9c87c8; background: #8171ab35; }
+.four-column:focus-visible { outline-offset: -2px; }
+.four-column-number { position: relative; z-index: 1; font-size: 12px; font-weight: 750; line-height: 1.5; text-align: center; }
+.four-slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 50%;
+  background: #151321;
+  box-shadow: inset 0 2px 4px #0e0b18;
+}
+.four-disc {
+  display: block;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, var(--disc-light), var(--disc-color) 66%);
+  box-shadow: inset 0 -3px 4px #17112545, inset 0 0 0 2px #ffffff38;
+}
+.four-disc--x { --disc-light: #eeffb0; --disc-color: #b7de4b; }
+.four-disc--o { --disc-light: #e4d7ff; --disc-color: #ae8be9; }
+.tac-player .four-disc { flex: 0 0 16px; width: 16px; }
+.four-slot[data-winning] { outline: 2px solid #f7f4ff; outline-offset: -1px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .four-column { transition: background-color 160ms ease, border-color 160ms ease; }
+  .four-disc[data-latest] { position: relative; z-index: 1; animation: four-drop 340ms cubic-bezier(.4,.05,.8,1) both; }
+  @keyframes four-drop {
+    from { transform: translateY(var(--drop-distance)); }
+    to { transform: translateY(0); }
+  }
+}

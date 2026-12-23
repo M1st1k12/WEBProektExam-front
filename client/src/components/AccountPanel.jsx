@@ -15,7 +15,7 @@ export function SessionLoading() {
 }
 
 export function AccountPanel({ title, titleId, registering, resumeFriendGame, children }) {
-  const tabState = resumeFriendGame ? { resumeFriendGame: true } : undefined
+  const tabState = resumeFriendGame ? { resumeFriendGame } : undefined
   return (
     <main className="auth-screen">
       <header className="auth-header"><Brand /></header>

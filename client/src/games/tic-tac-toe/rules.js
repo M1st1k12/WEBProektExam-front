@@ -21,6 +21,10 @@ export function playCell(board, cell, mark) {
   return board.map((value, index) => index === cell ? mark : value)
 }
 
+export function getMoveCell(board, cell) {
+  return board[cell] === null ? cell : -1
+}
+
 export function getComputerMove(board) {
   const empty = computerPreference.filter(cell => board[cell] === null)
   for (const mark of ['O', 'X']) {

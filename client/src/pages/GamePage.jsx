@@ -2,7 +2,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { games } from '../catalog/games'
 import { Brand } from '../components/Brand'
 import { GameCategory } from '../components/GameCard'
-import { TicTacToe } from '../games/tic-tac-toe/TicTacToe'
+import { GameModes } from '../games/GameModes'
 import '../styles/library.css'
 
 export function GamePage({ authenticated, restoring }) {
@@ -20,8 +20,8 @@ export function GamePage({ authenticated, restoring }) {
           <span aria-hidden="true">←</span> До списку ігор
         </Link>
       </header>
-      {game?.slug === 'tic-tac-toe' ? (
-        <TicTacToe
+      {game?.roomType ? (
+        <GameModes
           game={game}
           mode={new URLSearchParams(search).get('mode')}
           authenticated={authenticated}

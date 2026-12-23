@@ -9,14 +9,12 @@ function send(path, options = {}) {
   return authorizedRequest(token => request(path, { ...options, token }))
 }
 
-export const ticTacToeUrl = '/games/tic-tac-toe'
-export const friendGameUrl = `${ticTacToeUrl}?mode=friend`
 export const roomsApi = {
   active: signal => send('/rooms/active', { signal }),
-  create: () => send('/rooms', { method: 'POST' }),
+  create: gameType => send('/rooms', { method: 'POST', body: { gameType } }),
   get: (id, signal) => send(roomPath(id), { signal }),
   join: id => send(`${roomPath(id)}/join`, { method: 'POST' }),
-  move: (id, cell) => send(`${roomPath(id)}/moves`, { method: 'POST', body: { cell } }),
+  move: (id, move) => send(`${roomPath(id)}/moves`, { method: 'POST', body: move }),
   leave: id => send(`${roomPath(id)}/leave`, { method: 'POST' }),
 }
 

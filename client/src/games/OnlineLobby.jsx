@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { chatsApi } from '../../api/chats'
-import { roomsApi, roomUrl } from '../../api/rooms'
-import { useFriendNotifications } from '../../notifications/NotificationsProvider'
+import { chatsApi } from '../api/chats'
+import { roomsApi, roomUrl } from '../api/rooms'
+import { useFriendNotifications } from '../notifications/NotificationsProvider'
 import { RoomInviteForm } from './RoomInviteForm'
 
 export function OnlineLobby({ game, authenticated, restoring, modesUrl, routeState }) {
@@ -16,17 +16,17 @@ export function OnlineLobby({ game, authenticated, restoring, modesUrl, routeSta
           <Link to={modesUrl} state={routeState} className="tac-button">Змінити режим</Link>
         </div>
       </div>
-      {restoring ? <p className="tac-online-panel" role="status">Відновлюємо сесію…</p> : authenticated ? <FriendLobby /> : (
+      {restoring ? <p className="tac-online-panel" role="status">Відновлюємо сесію…</p> : authenticated ? <FriendLobby key={game.roomType} gameType={game.roomType} /> : (
         <div className="tac-online-panel tac-online-login">
           <p>Увійди, щоб запросити друга до гри.</p>
-          <Link to="/login" state={{ resumeFriendGame: true }} className="tac-button tac-button--primary">Увійти</Link>
+          <Link to="/login" state={{ resumeFriendGame: game.slug }} className="tac-button tac-button--primary">Увійти</Link>
         </div>
       )}
     </div>
   )
 }
 
-function FriendLobby() {
+function FriendLobby({ gameType }) {
   const navigate = useNavigate()
   const { subscribeToRoom } = useFriendNotifications()
   const [rooms, setRooms] = useState(null)
@@ -45,14 +45,14 @@ function FriendLobby() {
       roomsApi.active(signal)
         .then(items => {
           if (signal.aborted) return
-          setRooms(items.filter(room => room.gameType === 'tictactoe'))
+          setRooms(items.filter(room => room.gameType === gameType))
           setListError('')
         })
         .catch(error => { if (!signal.aborted) setListError(error.message) })
     }
     const unsubscribe = subscribeToRoom({
       onConnected: refreshRooms,
-      onUpdate(room) { if (room.gameType === 'tictactoe') refreshRooms() },
+      onUpdate(room) { if (room.gameType === gameType) refreshRooms() },
     })
     refreshRooms()
     return () => {
@@ -60,10 +60,10 @@ function FriendLobby() {
       activeRequest?.abort()
       unsubscribe()
     }
-  }, [attempt, subscribeToRoom])
+  }, [attempt, gameType, subscribeToRoom])
 
   async function invite(friend) {
-    const room = createdRoom || await roomsApi.create()
+    const room = createdRoom || await roomsApi.create(gameType)
     if (!mounted.current) return
     setCreatedRoom(room)
     try {

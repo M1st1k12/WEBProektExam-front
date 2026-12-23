@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/auth'
-import { friendGameUrl } from '../api/rooms'
+import { friendGameUrl } from '../catalog/games'
 import { login } from '../auth/session'
 import { AccountPanel } from '../components/AccountPanel'
 import { AuthField } from '../components/AuthField'
@@ -28,8 +28,8 @@ function validate({ username, email, password, confirmation }, isRegister) {
 export function AuthPage({ authenticated }) {
   const isRegister = Boolean(useMatch('/register'))
   const { state } = useLocation()
-  const resumeFriendGame = state?.resumeFriendGame === true
-  if (authenticated) return <Navigate to={resumeFriendGame ? friendGameUrl : '/profile'} replace />
+  const resumeFriendGame = state?.resumeFriendGame === true ? 'tic-tac-toe' : state?.resumeFriendGame
+  if (authenticated) return <Navigate to={friendGameUrl(resumeFriendGame) || '/profile'} replace />
 
   return (
     <AccountPanel title={isRegister ? 'Створи акаунт' : 'З поверненням'} titleId="form-title"
@@ -88,7 +88,7 @@ function AuthForm({ isRegister }) {
       if (isRegister) {
         await authApi.register({ username, email, password }, controller.signal)
         if (!controller.signal.aborted) {
-          navigate('/login', { replace: true, state: { registered: true, resumeFriendGame: location.state?.resumeFriendGame === true } })
+          navigate('/login', { replace: true, state: { registered: true, resumeFriendGame: location.state?.resumeFriendGame } })
         }
       } else {
         await login({ email, password }, controller.signal)

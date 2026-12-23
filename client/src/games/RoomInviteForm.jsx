@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { friendsApi } from '../../api/friends'
+import { friendsApi } from '../api/friends'
 
 export function RoomInviteForm({ onInvite, variant }) {
   const [friends, setFriends] = useState(null)

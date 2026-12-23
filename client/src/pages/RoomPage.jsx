@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { chatsApi } from '../api/chats'
-import { friendGameUrl, roomsApi } from '../api/rooms'
+import { roomsApi } from '../api/rooms'
+import { friendGameUrl, games } from '../catalog/games'
 import { Brand } from '../components/Brand'
 import { ChatConversation } from '../components/ChatConversation'
-import { TicTacToeBoard } from '../games/tic-tac-toe/Board'
-import { RoomInviteForm } from '../games/tic-tac-toe/RoomInviteForm'
+import { boardGames } from '../games/boardGames'
+import { MatchPlayer } from '../games/MatchPlayer'
+import { RoomInviteForm } from '../games/RoomInviteForm'
 import { useFriendNotifications } from '../notifications/NotificationsProvider'
 import '../styles/library.css'
 import '../games/tic-tac-toe/tic-tac-toe.css'
@@ -29,6 +31,10 @@ function OnlineRoom({ id }) {
   const [showInvite, setShowInvite] = useState(false)
   const [invited, setInvited] = useState(state?.invited || '')
   const room = match?.room
+  const game = room && games.find(item => item.roomType && item.roomType === room.gameType)
+  const boardGame = game && boardGames[game.roomType]
+  const Board = boardGame?.Board
+  const lobbyUrl = friendGameUrl(game?.slug) || '/catalog'
   const status = room && roomStatus(room)
 
   const updateRoom = useCallback(next => {
@@ -75,7 +81,7 @@ function OnlineRoom({ id }) {
     try {
       const next = await action()
       if (request.current?.signal.aborted) return
-      if (leaving) navigate(friendGameUrl, { replace: true })
+      if (leaving) navigate(lobbyUrl, { replace: true })
       else updateRoom(next)
     } catch (error) {
       if (request.current?.signal.aborted) return
@@ -98,14 +104,14 @@ function OnlineRoom({ id }) {
     <main className="game-detail game-detail--room">
       <header>
         <Brand />
-        <Link to={friendGameUrl} className="library-secondary game-detail-back">
-          <span aria-hidden="true">←</span> До кімнат
+        <Link to={lobbyUrl} className="library-secondary game-detail-back">
+          <span aria-hidden="true">←</span> {game ? 'До кімнат' : 'До списку ігор'}
         </Link>
       </header>
       <div className="game-room-layout" data-chat={room ? '' : undefined}>
         <section className="tac-game" aria-labelledby="tac-room-title">
           <div className="tac-play">
-            <h1 id="tac-room-title">Хрестики-нулики</h1>
+            <h1 id="tac-room-title">{game?.title || 'Ігрова кімната'}</h1>
             {loadError && (
               <div className="tac-online-stack">
                 <p className="error" role="alert">{loadError}</p>
@@ -113,7 +119,8 @@ function OnlineRoom({ id }) {
               </div>
             )}
             {!room && !loadError && <p role="status">Завантажуємо кімнату…</p>}
-            {room && (
+            {room && !Board && <p className="error" role="alert">Ця гра поки недоступна.</p>}
+            {room && Board && (
               <div className="tac-match">
                 <div className="tac-match-side">
                   <p className="tac-mode-label">З другом</p>
@@ -127,20 +134,20 @@ function OnlineRoom({ id }) {
                     </div>
                   ) : (
                     <div className="tac-players" aria-label="Гравці">
-                      <RoomPlayer name="Ти" mark={room.yourMark} active={room.yourTurn} />
-                      <RoomPlayer name={room.opponent?.username || 'Суперник'} mark={room.opponent?.mark} active={room.status === 'playing' && !room.yourTurn} />
+                      <MatchPlayer name="Ти" mark={room.yourMark} active={room.yourTurn} gameType={room.gameType} />
+                      <MatchPlayer name={room.opponent?.username || 'Суперник'} mark={room.opponent?.mark} active={room.status === 'playing' && !room.yourTurn} gameType={room.gameType} />
                     </div>
                   )}
                 </div>
                 <div className="tac-arena">
-                  <TicTacToeBoard board={room.board} winLine={room.winLine || undefined} lastMove={match.lastMove}
+                  <Board board={room.board} winLine={room.winLine || undefined} lastMove={match.lastMove}
                     canPlay={room.status === 'playing' && room.yourTurn && !busy && !loadError}
-                    onMove={cell => void act(() => roomsApi.move(id, cell))} />
+                    onMove={position => void act(() => roomsApi.move(id, { [boardGame.moveField]: position }))} />
                 </div>
                 <div className="tac-match-actions tac-room-actions">
                   {actionError && <p className="error" role="alert">{actionError}</p>}
                   {room.status === 'finished' ? (
-                    <Link to={friendGameUrl} className="tac-button tac-button--primary">Нова партія</Link>
+                    <Link to={lobbyUrl} className="tac-button tac-button--primary">Нова партія</Link>
                   ) : confirmLeave && room.status === 'playing' ? (
                     <>
                       <p>Вихід зарахується як поразка.</p>
@@ -168,15 +175,6 @@ function OnlineRoom({ id }) {
         )}
       </div>
     </main>
-  )
-}
-
-function RoomPlayer({ name, mark, active }) {
-  return (
-    <div className="tac-player" data-active={active || undefined}>
-      {mark && <span className={`tac-mark tac-mark--${mark.toLowerCase()}`} aria-label={mark} role="img" />}
-      <strong>{name}</strong>
-    </div>
   )
 }
 
